@@ -1,0 +1,15 @@
+{
+  "name": "b8a2",
+  "version": "1.0.0",
+  "description": "> **Event & Ticket Booking Platform**\r >\r > *A scalable, modular backend platform for managing community events, ticket reservations with seat-count inventory, and role-based event organization.*",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
