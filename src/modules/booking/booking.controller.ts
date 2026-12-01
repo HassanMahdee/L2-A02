@@ -1,18 +1,36 @@
-/*
- * FILE: modules/booking/booking.controller.ts
- *
- * TODO:
- * [ ] [REQUIRED] bookTickets: validate { event_id, tickets_booked } (400), pass req.user.id, return 201.
- * [ ] [REQUIRED] getUserBookings: pass req.user.id, return 200 (empty -> []).
- * [ ] [REQUIRED] cancelBooking: validate :id integer (400), pass req.user.id, return 200.
- * [ ] [DECISION REQUIRED / OPTIONAL] Keep { success, message, data } formatting inline here or extract a shared helper into utils/.
- *
- * FLOW:
- * booking.route.ts -> booking.controller.ts -> booking.service.ts -> HTTP Response / error.middleware.ts
- *
- * DEPENDS ON:
- * - booking.service.ts, utils/appError.ts, types/express.d.ts
- *
- * NEXT:
- * - booking.route.ts
- */
+import type { RequestHandler } from "express";
+import { AppError } from "../../utils/appError.js";
+import { sendResponse } from "../../utils/sendResponse.js";
+import * as bookingService from "./booking.service.js";
+import type { BookTicketsInput } from "./booking.validation.js";
+
+export const bookTickets: RequestHandler = async (req, res) => {
+  if (!req.user) {
+    throw new AppError("Unauthorized: authentication required", 401);
+  }
+
+  const booking = await bookingService.bookTickets(
+    req.user.id,
+    req.body as BookTicketsInput,
+  );
+  sendResponse(res, 201, "Tickets booked successfully", booking);
+};
+
+export const getUserBookings: RequestHandler = async (req, res) => {
+  if (!req.user) {
+    throw new AppError("Unauthorized: authentication required", 401);
+  }
+
+  const bookings = await bookingService.getUserBookings(req.user.id);
+  sendResponse(res, 200, "Bookings retrieved successfully", bookings);
+};
+
+export const cancelBooking: RequestHandler = async (req, res) => {
+  if (!req.user) {
+    throw new AppError("Unauthorized: authentication required", 401);
+  }
+
+  const bookingId = Number(req.params.id);
+  const cancelled = await bookingService.cancelBooking(bookingId, req.user.id);
+  sendResponse(res, 200, "Booking cancelled successfully", cancelled);
+};

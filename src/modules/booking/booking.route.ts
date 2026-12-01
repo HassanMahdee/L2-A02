@@ -1,18 +1,27 @@
-/*
- * FILE: modules/booking/booking.route.ts
- *
- * TODO:
- * [ ] [REQUIRED] Protect all booking routes with authenticate (401 on missing/invalid JWT).
- * [ ] [REQUIRED] Mount POST / -> bookTickets, GET / -> getUserBookings, PATCH /:id/cancel -> cancelBooking.
- * [ ] [OPTIONAL] Attach authorize('attendee', 'organizer') or Zod validation middleware.
- * [ ] [REQUIRED] Export bookingRouter.
- *
- * FLOW:
- * app.ts (/api/v1/bookings) -> booking.route.ts -> auth.middleware.ts -> booking.controller.ts
- *
- * DEPENDS ON:
- * - middlewares/auth.middleware.ts, booking.controller.ts
- *
- * NEXT:
- * - app.ts
- */
+import { Router } from "express";
+import { authenticate } from "../../middlewares/auth.middleware.js";
+import { validate } from "../../middlewares/validate.middleware.js";
+import {
+  bookTickets,
+  cancelBooking,
+  getUserBookings,
+} from "./booking.controller.js";
+import {
+  bookingIdParamsSchema,
+  bookTicketsBodySchema,
+} from "./booking.validation.js";
+
+const bookingRouter = Router();
+
+// All booking routes require a valid JWT token (both attendee and organizer roles allowed).
+bookingRouter.use(authenticate);
+
+bookingRouter.post("/", validate({ body: bookTicketsBodySchema }), bookTickets);
+bookingRouter.get("/", getUserBookings);
+bookingRouter.patch(
+  "/:id/cancel",
+  validate({ params: bookingIdParamsSchema }),
+  cancelBooking,
+);
+
+export default bookingRouter;
