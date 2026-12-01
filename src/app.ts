@@ -1,25 +1,26 @@
-/*
- * FILE: app.ts
- *
- * TODO (Registration Order):
- * [x] 1. Global middleware: [REQUIRED] express.json(); [ ] [OPTIONAL] cors, cookie-parser, logger.middleware.ts.
- * [x] 2. Root health-check: GET / verifying live Neon PostgreSQL pool connectivity.
- * [ ] 3. API routes:
- *     - [REQUIRED] /api/v1/auth -> auth.route.ts
- *     - [REQUIRED] /api/v1/events -> event.route.ts
- *     - [REQUIRED] /api/v1/bookings -> booking.route.ts
- * [ ] 4. Custom 404 handler: [OPTIONAL] catch-all after routes (Express 5: no bare '*' path).
- * [ ] 5. Global error handler: [REQUIRED] mount error.middleware.ts LAST.
- * [x] [REQUIRED] Export app.
- */
-
+import cors from "cors";
 import express, { type Request, type Response } from "express";
 import { pool } from "./config/db.js";
+import config from "./config/env.js";
+import { errorHandler } from "./middlewares/error.middleware.js";
+import { requestLogger } from "./middlewares/logger.middleware.js";
+import authRouter from "./modules/auth/auth.route.js";
+import bookingRouter from "./modules/booking/booking.route.js";
+import eventRouter from "./modules/event/event.route.js";
+import { AppError } from "./utils/appError.js";
 
 const app = express();
 
 // 1. Global application middleware
-app.use(express.json());
+// Restrict CORS origins if CORS_ORIGIN is configured; otherwise allow all origins for API testing.
+const corsOptions = config.corsOrigin
+  ? { origin: config.corsOrigin.split(",").map((origin) => origin.trim()) }
+  : undefined;
+app.use(cors(corsOptions));
+
+// Limit request body size to 100kb to guard against oversized JSON payload attacks.
+app.use(express.json({ limit: "100kb" }));
+app.use(requestLogger);
 
 // 2. Root health-check endpoint verifying live pooled Neon Postgres connectivity
 app.get("/", async (_req: Request, res: Response) => {
@@ -56,10 +57,17 @@ app.get("/", async (_req: Request, res: Response) => {
   }
 });
 
-// 3. API routes (TODO: mount /api/v1/auth, /api/v1/events, /api/v1/bookings)
+// 3. Versioned API routes
+app.use("/api/v1/auth", authRouter);
+app.use("/api/v1/events", eventRouter);
+app.use("/api/v1/bookings", bookingRouter);
 
-// 4. Custom 404 handler (TODO)
+// 4. Custom 404 catch-all handler (Express 5 removes bare "*" wildcard paths)
+app.use((req, _res, next) => {
+  next(new AppError(`Route not found: ${req.method} ${req.originalUrl}`, 404));
+});
 
-// 5. Global error handler (TODO: mount error.middleware.ts LAST)
+// 5. Centralized error-handling middleware (MUST be mounted last)
+app.use(errorHandler);
 
 export default app;
