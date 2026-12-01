@@ -1,18 +1,11 @@
-/*
- * FILE: modules/auth/auth.route.ts
- *
- * TODO:
- * [ ] [REQUIRED] Mount public POST /signup -> auth.controller.signup.
- * [ ] [REQUIRED] Mount public POST /login -> auth.controller.login.
- * [ ] [OPTIONAL] Attach Zod validation middleware (or validate inside auth.controller.ts).
- * [ ] [REQUIRED] Export authRouter.
- *
- * FLOW:
- * app.ts (/api/v1/auth) -> auth.route.ts -> auth.controller.ts
- *
- * DEPENDS ON:
- * - auth.controller.ts
- *
- * NEXT:
- * - app.ts
- */
+import { Router } from "express";
+import { validate } from "../../middlewares/validate.middleware.js";
+import { login, signup } from "./auth.controller.js";
+import { loginBodySchema, signupBodySchema } from "./auth.validation.js";
+
+const authRouter = Router();
+
+authRouter.post("/signup", validate({ body: signupBodySchema }), signup);
+authRouter.post("/login", validate({ body: loginBodySchema }), login);
+
+export default authRouter;
