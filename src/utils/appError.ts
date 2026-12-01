@@ -1,18 +1,29 @@
-/*
- * FILE: utils/appError.ts
- *
- * TODO:
- * [ ] [REQUIRED] Export AppError class extending Error with statusCode, optional errors ([{ field, message }]), and isOperational.
- * [ ] [REQUIRED] Restore prototype chain / capture stack trace so instanceof AppError works reliably.
- * [ ] [REQUIRED] Ensure strict-mode compatibility (exactOptionalPropertyTypes).
- *
- * FLOW:
- * Services / Controllers / auth.middleware.ts (throw AppError) -> error.middleware.ts
- *
- * USED BY:
- * - middlewares/auth.middleware.ts, middlewares/error.middleware.ts
- * - auth.service.ts, event.controller.ts, event.service.ts, booking.controller.ts, booking.service.ts
- *
- * NEXT:
- * - middlewares/error.middleware.ts, middlewares/auth.middleware.ts
+export interface ValidationErrorItem {
+  field: string;
+  message: string;
+}
+
+/**
+ * Custom error class for expected business/HTTP errors (400, 401, 403, 404, 409).
+ * Centralized error middleware treats AppError instances as safe to show to clients.
  */
+export class AppError extends Error {
+  public readonly statusCode: number;
+  public readonly isOperational: boolean;
+  public readonly errors?: ValidationErrorItem[] | undefined;
+
+  constructor(
+    message: string,
+    statusCode: number,
+    errors?: ValidationErrorItem[],
+  ) {
+    super(message);
+    this.statusCode = statusCode;
+    this.isOperational = true;
+    this.errors = errors;
+
+    // Restore prototype chain so `err instanceof AppError` always returns true.
+    Object.setPrototypeOf(this, new.target.prototype);
+    Error.captureStackTrace(this, this.constructor);
+  }
+}

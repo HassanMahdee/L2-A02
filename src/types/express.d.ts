@@ -1,17 +1,20 @@
-/*
- * FILE: types/express.d.ts
- *
- * TODO:
- * [ ] [REQUIRED] Augment Express Request with optional user?: { id: number; role: 'attendee' | 'organizer' }.
- * [ ] [REQUIRED] Verify compilation under strict: true and exactOptionalPropertyTypes: true.
- * [ ] [DECISION REQUIRED] Confirm tsconfig.json "types": ["node"] still picks up this declaration.
- *
- * FLOW:
- * auth.middleware.ts (sets req.user) -> Protected Controllers (read req.user.id / req.user.role)
- *
- * USED BY:
- * - middlewares/auth.middleware.ts, event.controller.ts, booking.controller.ts
- *
- * NEXT:
- * - middlewares/auth.middleware.ts
- */
+// Importing "express" ensures Express's global namespace types are loaded even when
+// tsconfig.json sets "types": ["node"] and "moduleDetection": "force".
+import "express";
+
+export type UserRole = "attendee" | "organizer";
+
+export interface AuthUser {
+  id: number;
+  role: UserRole;
+}
+
+// Declaration merging adds req.user to every Express Request across routes and controllers.
+// Including "| undefined" keeps it compatible with "exactOptionalPropertyTypes": true.
+declare global {
+  namespace Express {
+    interface Request {
+      user?: AuthUser | undefined;
+    }
+  }
+}
