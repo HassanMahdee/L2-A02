@@ -1,23 +1,14 @@
-/*
- * FILE: config/db.ts
- *
- * TODO:
- * [x] [REQUIRED] Create and export pg Pool from pooled DATABASE_URL.
- * [x] [OPTIONAL] Attach pool idle-client error listener (handles Neon scale-to-zero disconnects).
- * [x] [REQUIRED] Implement and export initDb() using direct DATABASE_URL_UNPOOLED (fallback DATABASE_URL) for DDL.
- * [x] [CONFLICT FIX - events.category] Stored as VARCHAR(100) NOT NULL string tag.
- * [x] [CONFLICT FIX - events.date] Stored as single TIMESTAMPTZ NOT NULL field.
- * [x] [CONFLICT FIX - constraints] Enforced NOT NULL + CHECK rules on users.role, events.available_seats <= total_seats,
- *     events.organizer_id, bookings.attendee_id, and bookings.status.
- */
-
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 // In TypeScript with "module": "nodenext", relative imports use ".js" because compiled files in dist/ are .js.
 import config from "./env.js";
 
-// Pooled connection (-pooler) for runtime application queries & transactions (per neon-postgres skill).
+// Pooled connection (-pooler) for runtime queries and transactions.
+// Explicit timeouts prevent hung requests and handle Neon serverless scale-to-zero cleanly.
 export const pool = new Pool({
   connectionString: config.databaseUrl,
+  max: 10,
+  idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis: 10_000,
 });
 
 pool.on("error", (err: Error) => {
@@ -60,6 +51,12 @@ const SCHEMA_DDL = `
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   );
+
+  -- Indexes speed up common lookups and sorting (newest events, user booking history, confirmed counts)
+  CREATE INDEX IF NOT EXISTS idx_events_organizer_id ON events (organizer_id);
+  CREATE INDEX IF NOT EXISTS idx_events_created_at ON events (created_at DESC, id DESC);
+  CREATE INDEX IF NOT EXISTS idx_bookings_event_id_status ON bookings (event_id, status);
+  CREATE INDEX IF NOT EXISTS idx_bookings_attendee_id_created_at ON bookings (attendee_id, created_at DESC, id DESC);
 `;
 
 /**
@@ -77,6 +74,30 @@ export async function initDb(): Promise<void> {
     throw err;
   } finally {
     await migrationPool.end();
+  }
+}
+
+/**
+ * Runs multiple SQL statements inside a single atomic PostgreSQL transaction.
+ * Either ALL queries succeed (COMMIT) or ALL changes undo on any error (ROLLBACK).
+ * Always releases the dedicated pool client in `finally` so connections never leak.
+ */
+export async function withTransaction<T>(
+  fn: (client: PoolClient) => Promise<T>,
+): Promise<T> {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+    const result = await fn(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (err) {
+    // Ignore rollback errors if the connection dropped before rollback completed
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw err;
+  } finally {
+    client.release();
   }
 }
 
