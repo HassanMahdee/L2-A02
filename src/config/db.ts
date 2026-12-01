@@ -12,7 +12,8 @@
  */
 
 import { Pool } from "pg";
-import config from "./env";
+// In TypeScript with "module": "nodenext", relative imports use ".js" because compiled files in dist/ are .js.
+import config from "./env.js";
 
 // Pooled connection (-pooler) for runtime application queries & transactions (per neon-postgres skill).
 export const pool = new Pool({

@@ -7,8 +7,9 @@
 
     // Environment Settings
     // See also https://aka.ms/tsconfig/module
-    "module": "commonjs",
+    "module": "nodenext",
     "esModuleInterop": true,
+    "verbatimModuleSyntax": true,
     "target": "esnext",
     // For nodejs:
     "lib": ["esnext"],

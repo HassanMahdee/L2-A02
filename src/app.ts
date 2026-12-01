@@ -14,7 +14,7 @@
  */
 
 import express, { type Request, type Response } from "express";
-import { pool } from "./config/db";
+import { pool } from "./config/db.js";
 
 const app = express();
 

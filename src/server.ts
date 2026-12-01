@@ -12,9 +12,9 @@
  */
 
 import type { Server } from "http";
-import config from "./config/env";
-import { initDb, pool } from "./config/db";
-import app from "./app";
+import config from "./config/env.js";
+import { initDb, pool } from "./config/db.js";
+import app from "./app.js";
 
 let server: Server | undefined;
 

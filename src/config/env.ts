@@ -13,8 +13,9 @@
 import dotenv from "dotenv";
 import path from "path";
 
+// Native ES Modules do not have __dirname; Node 20.11+ provides import.meta.dirname instead.
 dotenv.config({
-  path: path.resolve(__dirname, "../../.env"),
+  path: path.resolve(import.meta.dirname, "../../.env"),
   quiet: true,
 });
 
