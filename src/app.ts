@@ -8,7 +8,6 @@
  *     - [REQUIRED] /api/v1/auth -> auth.route.ts
  *     - [REQUIRED] /api/v1/events -> event.route.ts
  *     - [REQUIRED] /api/v1/bookings -> booking.route.ts
- *     - [DECISION REQUIRED] /api/v1/users is outside README scope (zero-mark risk) — leave unmounted by default.
  * [ ] 4. Custom 404 handler: [OPTIONAL] catch-all after routes (Express 5: no bare '*' path).
  * [ ] 5. Global error handler: [REQUIRED] mount error.middleware.ts LAST.
  * [ ] [REQUIRED] Export app.
