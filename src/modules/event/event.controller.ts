@@ -1,20 +1,57 @@
-/*
- * FILE: modules/event/event.controller.ts
- *
- * TODO:
- * [ ] [REQUIRED] createEvent: validate body (400), use req.user.id as organizer_id (never body), return 201.
- * [ ] [REQUIRED] getAllEvents: read optional req.query.search, return 200 (empty -> []).
- * [ ] [REQUIRED] getEventById: validate :id integer (400), return 200.
- * [ ] [REQUIRED] updateEvent: validate :id (400) and non-empty updatable fields (400), pass req.user.id, return 200.
- * [ ] [REQUIRED] deleteEvent: validate :id (400), pass req.user.id, return 200 (data: null).
- * [ ] [DECISION REQUIRED / OPTIONAL] Keep { success, message, data } formatting inline here or extract a shared helper into utils/.
- *
- * FLOW:
- * event.route.ts -> event.controller.ts -> event.service.ts -> HTTP Response / error.middleware.ts
- *
- * DEPENDS ON:
- * - event.service.ts, utils/appError.ts, types/express.d.ts
- *
- * NEXT:
- * - event.route.ts
- */
+import type { RequestHandler } from "express";
+import { AppError } from "../../utils/appError.js";
+import { sendResponse } from "../../utils/sendResponse.js";
+import * as eventService from "./event.service.js";
+import type {
+  CreateEventInput,
+  UpdateEventInput,
+} from "./event.validation.js";
+
+export const createEvent: RequestHandler = async (req, res) => {
+  if (!req.user) {
+    throw new AppError("Unauthorized: authentication required", 401);
+  }
+
+  const event = await eventService.createEvent(
+    req.user.id,
+    req.body as CreateEventInput,
+  );
+  sendResponse(res, 201, "Event created successfully", event);
+};
+
+export const getAllEvents: RequestHandler = async (req, res) => {
+  const search =
+    typeof req.query.search === "string" ? req.query.search : undefined;
+  const events = await eventService.getAllEvents(search);
+  sendResponse(res, 200, "Events retrieved successfully", events);
+};
+
+export const getEventById: RequestHandler = async (req, res) => {
+  const eventId = Number(req.params.id);
+  const event = await eventService.getEventById(eventId);
+  sendResponse(res, 200, "Event retrieved successfully", event);
+};
+
+export const updateEvent: RequestHandler = async (req, res) => {
+  if (!req.user) {
+    throw new AppError("Unauthorized: authentication required", 401);
+  }
+
+  const eventId = Number(req.params.id);
+  const updated = await eventService.updateEvent(
+    eventId,
+    req.user.id,
+    req.body as UpdateEventInput,
+  );
+  sendResponse(res, 200, "Event updated successfully", updated);
+};
+
+export const deleteEvent: RequestHandler = async (req, res) => {
+  if (!req.user) {
+    throw new AppError("Unauthorized: authentication required", 401);
+  }
+
+  const eventId = Number(req.params.id);
+  await eventService.deleteEvent(eventId, req.user.id);
+  sendResponse(res, 200, "Event deleted successfully", null);
+};

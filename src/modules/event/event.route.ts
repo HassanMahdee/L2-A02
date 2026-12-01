@@ -1,18 +1,49 @@
-/*
- * FILE: modules/event/event.route.ts
- *
- * TODO:
- * [ ] [REQUIRED] Public: GET / -> getAllEvents; GET /:id -> getEventById.
- * [ ] [REQUIRED] Organizer-only (authenticate + authorize('organizer')): POST /, PATCH /:id, DELETE /:id.
- * [ ] [OPTIONAL] Attach Zod validation middleware (or validate inside event.controller.ts).
- * [ ] [REQUIRED] Export eventRouter.
- *
- * FLOW:
- * app.ts (/api/v1/events) -> event.route.ts -> [auth.middleware.ts] -> event.controller.ts
- *
- * DEPENDS ON:
- * - middlewares/auth.middleware.ts, event.controller.ts
- *
- * NEXT:
- * - app.ts
- */
+import { Router } from "express";
+import { authenticate, authorize } from "../../middlewares/auth.middleware.js";
+import { validate } from "../../middlewares/validate.middleware.js";
+import {
+  createEvent,
+  deleteEvent,
+  getAllEvents,
+  getEventById,
+  updateEvent,
+} from "./event.controller.js";
+import {
+  createEventBodySchema,
+  eventIdParamsSchema,
+  getAllEventsQuerySchema,
+  updateEventBodySchema,
+} from "./event.validation.js";
+
+const eventRouter = Router();
+
+// Public event discovery routes
+eventRouter.get("/", validate({ query: getAllEventsQuerySchema }), getAllEvents);
+eventRouter.get("/:id", validate({ params: eventIdParamsSchema }), getEventById);
+
+// Protected organizer-only management routes
+eventRouter.post(
+  "/",
+  authenticate,
+  authorize("organizer"),
+  validate({ body: createEventBodySchema }),
+  createEvent,
+);
+
+eventRouter.patch(
+  "/:id",
+  authenticate,
+  authorize("organizer"),
+  validate({ params: eventIdParamsSchema, body: updateEventBodySchema }),
+  updateEvent,
+);
+
+eventRouter.delete(
+  "/:id",
+  authenticate,
+  authorize("organizer"),
+  validate({ params: eventIdParamsSchema }),
+  deleteEvent,
+);
+
+export default eventRouter;
