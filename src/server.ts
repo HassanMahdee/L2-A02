@@ -1,16 +1,4 @@
-/*
- * FILE: server.ts
- *
- * TODO:
- * [x] [REQUIRED] Load env config before DB/app startup.
- * [x] [REQUIRED] Await initDb() before starting the listener; exit non-zero on failure.
- * [x] [REQUIRED] Start Express app on configured PORT.
- * [x] [OPTIONAL] Handle SIGINT/SIGTERM to close server and DB pool cleanly.
- *
- * FLOW:
- * config/env.ts -> config/db.ts (initDb) -> app.ts -> HTTP Listener
- */
-
+// Startup flow: config/env.ts -> config/db.ts (initDb) -> app.ts -> HTTP Listener
 import type { Server } from "http";
 import config from "./config/env.js";
 import { initDb, pool } from "./config/db.js";
