@@ -2,34 +2,14 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { pool } from "../../config/db.js";
 import config from "../../config/env.js";
+import type {
+  AuthResult,
+  SafeUser,
+  UserAuthRow,
+} from "../../types/auth.types.js";
 import type { UserRole } from "../../types/express.js";
 import { AppError } from "../../utils/appError.js";
 import type { LoginInput, SignupInput } from "./auth.validation.js";
-
-export interface SafeUser {
-  id: number;
-  name: string;
-  email: string;
-  role: UserRole;
-  created_at: Date;
-  updated_at: Date;
-}
-
-export interface LoginUser {
-  id: number;
-  name: string;
-  email: string;
-  role: UserRole;
-}
-
-export interface AuthResult {
-  token: string;
-  user: LoginUser;
-}
-
-interface UserAuthRow extends LoginUser {
-  password: string;
-}
 
 export async function signup(input: SignupInput): Promise<SafeUser> {
   // Check duplicate email early to return a clean 409 Conflict (UNIQUE constraint also guards races).
