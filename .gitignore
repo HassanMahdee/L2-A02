@@ -1,5 +1,6 @@
 dist/
 node_modules/
 .env
-README.md
 .neon
+PRD.md
+PROJECT_VERIFICATION_GUIDE.md
