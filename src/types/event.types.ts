@@ -7,7 +7,7 @@ export interface EventRow {
   location: string;
   total_seats: number;
   available_seats: number;
-  price: string; // pg returns NUMERIC(10, 2) as a formatted decimal string like "1500.00"
+  price: string;
   organizer_id: number;
   created_at: Date;
   updated_at: Date;

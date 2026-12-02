@@ -4,10 +4,6 @@ import config from "../config/env.js";
 import type { UserRole } from "../types/express.js";
 import { AppError } from "../utils/appError.js";
 
-/**
- * Extracts a JWT token from the Authorization header.
- * Per spec, both "Authorization: Bearer <token>" and "Authorization: <token>" are accepted.
- */
 function extractToken(authHeader: string | undefined): string | null {
   if (!authHeader) {
     return null;
@@ -18,13 +14,11 @@ function extractToken(authHeader: string | undefined): string | null {
     return null;
   }
 
-  // Handle "Bearer <token>" (case-insensitive prefix)
   if (/^bearer\s+/i.test(trimmed)) {
     const token = trimmed.replace(/^bearer\s+/i, "").trim();
     return token && !/\s/.test(token) ? token : null;
   }
 
-  // Handle raw "<token>" directly (reject values with spaces such as "Basic abc" or "Bearer")
   if (/\s/.test(trimmed)) {
     return null;
   }
@@ -32,10 +26,6 @@ function extractToken(authHeader: string | undefined): string | null {
   return trimmed;
 }
 
-/**
- * Authentication middleware:
- * Verifies the JWT signature and attaches { id, role } onto req.user.
- */
 export const authenticate: RequestHandler = (req, _res, next) => {
   const token = extractToken(req.headers.authorization);
   if (!token) {
@@ -45,7 +35,6 @@ export const authenticate: RequestHandler = (req, _res, next) => {
   try {
     const decoded = jwt.verify(token, config.jwtSecret);
 
-    // Ensure the decoded payload is an object with valid { id, role } claims
     if (
       typeof decoded !== "object" ||
       decoded === null ||
@@ -69,10 +58,6 @@ export const authenticate: RequestHandler = (req, _res, next) => {
   }
 };
 
-/**
- * Role-based authorization (RBAC) middleware factory:
- * Always mount AFTER `authenticate` so req.user is populated.
- */
 export function authorize(...allowedRoles: UserRole[]): RequestHandler {
   return (req, _res, next) => {
     if (!req.user) {

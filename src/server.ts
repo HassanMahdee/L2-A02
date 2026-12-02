@@ -1,4 +1,3 @@
-// Startup flow: config/env.ts -> config/db.ts (initDb) -> app.ts -> HTTP Listener
 import type { Server } from "http";
 import config from "./config/env.js";
 import { initDb, pool } from "./config/db.js";

@@ -26,7 +26,7 @@ const SIMPLE_UPDATABLE_FIELDS = [
 ] as const;
 
 function escapeLikePattern(value: string): string {
-  // Escape LIKE wildcards (\, %, _) so user search text matches literally.
+
   return value.replace(/[\\%_]/g, "\\$&");
 }
 
@@ -34,7 +34,7 @@ export async function createEvent(
   organizerId: number,
   input: CreateEventInput,
 ): Promise<EventRow> {
-  // available_seats always starts equal to total_seats; organizer_id comes strictly from JWT.
+
   const result = await pool.query<EventRow>(
     `INSERT INTO events (
        title, description, category, date, location,
@@ -89,7 +89,7 @@ export async function getAllEvents(search?: string): Promise<EventRow[]> {
 export async function getEventById(
   eventId: number,
 ): Promise<EventWithOrganizer> {
-  // Single JOIN query fetches event + safe organizer fields in one round-trip to Neon.
+
   const result = await pool.query<EventJoinedOrganizerRow>(
     `SELECT
        e.id, e.title, e.description, e.category, e.date, e.location,
@@ -134,7 +134,7 @@ export async function updateEvent(
   input: UpdateEventInput,
 ): Promise<EventRow> {
   return withTransaction(async (client) => {
-    // Lock the event row first so concurrent ticket bookings cannot race with seat updates.
+
     const existingResult = await client.query<{
       id: number;
       organizer_id: number;
@@ -158,7 +158,6 @@ export async function updateEvent(
     const values: unknown[] = [];
     let paramIndex = 1;
 
-    // Column names come strictly from our hardcoded allowlist, and values stay parameterized.
     for (const field of SIMPLE_UPDATABLE_FIELDS) {
       const value = input[field];
       if (value !== undefined) {
@@ -219,7 +218,7 @@ export async function deleteEvent(
   organizerId: number,
 ): Promise<void> {
   await withTransaction(async (client) => {
-    // Lock the event row so a new booking cannot sneak in while deletion checks run.
+
     const existingResult = await client.query<{
       id: number;
       organizer_id: number;
@@ -239,7 +238,6 @@ export async function deleteEvent(
       );
     }
 
-    // EXISTS stops scanning as soon as one confirmed booking is found (faster than COUNT(*)).
     const bookingCheck = await client.query<{ has_confirmed: boolean }>(
       `SELECT EXISTS (
          SELECT 1
@@ -256,7 +254,6 @@ export async function deleteEvent(
       );
     }
 
-    // ON DELETE CASCADE on bookings.event_id removes any leftover cancelled bookings automatically.
     await client.query("DELETE FROM events WHERE id = $1", [eventId]);
   });
 }

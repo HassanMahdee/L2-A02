@@ -191,7 +191,6 @@ describe("EventHive API Integration Tests", () => {
     });
     assert.equal(overflowPrice.status, 400);
 
-    // Raw Authorization: <token> (without Bearer prefix) + spoofed organizer_id
     const createdFuture = await request("POST", "/api/v1/events", {
       token: org1Token,
       useBearer: false,
@@ -255,7 +254,7 @@ describe("EventHive API Integration Tests", () => {
     assert.deepEqual(searchEmpty.json.data, []);
 
     assert.equal((await request("GET", "/api/v1/events/12abc")).status, 400);
-    // Overflow INT4 path parameter maps PG 22003 -> 400 instead of 500
+
     assert.equal((await request("GET", "/api/v1/events/9999999999999")).status, 400);
     assert.equal((await request("GET", "/api/v1/events/99999999")).status, 404);
 
@@ -307,7 +306,6 @@ describe("EventHive API Integration Tests", () => {
     assert.equal(booked.json.data.status, "confirmed");
     booking1Id = booked.json.data.id;
 
-    // 8 seats remain: two parallel bookings for 5 seats must yield one 201 and one 400
     const [raceA, raceB] = await Promise.all([
       request("POST", "/api/v1/bookings", {
         token: attToken,
@@ -345,7 +343,7 @@ describe("EventHive API Integration Tests", () => {
     assert.equal(
       (await request("PATCH", `/api/v1/events/${futureEventId}`, {
         token: org1Token,
-        body: { total_seats: 6 }, // 7 confirmed tickets already sold
+        body: { total_seats: 6 },
       })).status,
       400,
     );
@@ -379,7 +377,6 @@ describe("EventHive API Integration Tests", () => {
       404,
     );
 
-    // Book free event, shift date to past directly to verify 400 on past-event cancel
     const freeBook = await request("POST", "/api/v1/bookings", {
       token: attToken,
       body: { event_id: freeEventId, tickets_booked: 1 },

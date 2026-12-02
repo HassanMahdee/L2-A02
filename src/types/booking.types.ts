@@ -5,7 +5,7 @@ export interface BookingRow {
   event_id: number;
   attendee_id: number;
   tickets_booked: number;
-  total_price: string; // pg returns NUMERIC(10, 2) as formatted string like "3000.00"
+  total_price: string;
   status: BookingStatus;
   created_at: Date;
   updated_at: Date;

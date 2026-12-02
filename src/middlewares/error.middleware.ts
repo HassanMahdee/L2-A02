@@ -16,12 +16,8 @@ function isPgError(err: unknown): err is PgErrorLike {
   );
 }
 
-/**
- * Centralized Express 5 Error Handler (must have all 4 parameters: err, req, res, next).
- * Every error thrown inside async controllers/middlewares lands here automatically in Express 5.
- */
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
-  // 1. Expected business/HTTP errors thrown intentionally via `new AppError(...)`
+
   if (err instanceof AppError) {
     res.status(err.statusCode).json({
       success: false,
@@ -31,8 +27,6 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
 
-  // 2. Zod schema validation errors -> convert Zod's `issues` array into [{ field, message }]
-  // Why this is nicer than manual checks: Zod checks ALL fields at once and gives exact paths.
   if (err instanceof ZodError) {
     const errors: ValidationErrorItem[] = err.issues.map((issue) => ({
       field: issue.path.length > 0 ? issue.path.join(".") : "body",
@@ -47,7 +41,6 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
 
-  // 3. Malformed JSON syntax or oversized payload (thrown by express.json())
   if (err instanceof SyntaxError && "body" in err) {
     res.status(400).json({
       success: false,
@@ -69,7 +62,6 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
 
-  // 4. JWT verification errors (fallback in case JWT is verified outside auth.middleware.ts)
   if (
     err instanceof Error &&
     (err.name === "TokenExpiredError" ||
@@ -83,7 +75,6 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
 
-  // 5. PostgreSQL constraint error codes mapped safely without exposing raw SQL internals
   if (isPgError(err)) {
     if (err.code === "23505") {
       const message =
@@ -95,11 +86,11 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     }
 
     if (
-      err.code === "22P02" || // invalid text syntax (e.g. invalid integer)
-      err.code === "22003" || // numeric value out of range (overflow on INT4 / NUMERIC(10, 2))
-      err.code === "23502" || // NOT NULL violation
-      err.code === "23503" || // foreign key violation
-      err.code === "23514" // CHECK constraint violation
+      err.code === "22P02" ||
+      err.code === "22003" ||
+      err.code === "23502" ||
+      err.code === "23503" ||
+      err.code === "23514"
     ) {
       res.status(400).json({
         success: false,
@@ -109,7 +100,6 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     }
   }
 
-  // 6. Unexpected server bug: log details server-side, send generic 500 to client
   console.error("Unhandled server error:", err);
   res.status(500).json({
     success: false,

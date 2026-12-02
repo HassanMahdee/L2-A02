@@ -13,7 +13,6 @@ import {
 
 const bookingRouter = Router();
 
-// All booking routes require a valid JWT token (both attendee and organizer roles allowed).
 bookingRouter.use(authenticate);
 
 bookingRouter.post("/", validate({ body: bookTicketsBodySchema }), bookTickets);

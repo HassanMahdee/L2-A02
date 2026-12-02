@@ -1,9 +1,7 @@
 import { Pool, type PoolClient } from "pg";
-// In TypeScript with "module": "nodenext", relative imports use ".js" because compiled files in dist/ are .js.
+
 import config from "./env.js";
 
-// Pooled connection (-pooler) for runtime queries and transactions.
-// Explicit timeouts prevent hung requests and handle Neon serverless scale-to-zero cleanly.
 export const pool = new Pool({
   connectionString: config.databaseUrl,
   max: 10,
@@ -52,17 +50,12 @@ const SCHEMA_DDL = `
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   );
 
-  -- Indexes speed up common lookups and sorting (newest events, user booking history, confirmed counts)
   CREATE INDEX IF NOT EXISTS idx_events_organizer_id ON events (organizer_id);
   CREATE INDEX IF NOT EXISTS idx_events_created_at ON events (created_at DESC, id DESC);
   CREATE INDEX IF NOT EXISTS idx_bookings_event_id_status ON bookings (event_id, status);
   CREATE INDEX IF NOT EXISTS idx_bookings_attendee_id_created_at ON bookings (attendee_id, created_at DESC, id DESC);
 `;
 
-/**
- * Initialize PostgreSQL schema using a direct (unpooled) Neon connection when available,
- * avoiding PgBouncer transaction-mode limitations on DDL.
- */
 export async function initDb(): Promise<void> {
   const migrationUrl = config.databaseUrlUnpooled ?? config.databaseUrl;
   const migrationPool = new Pool({ connectionString: migrationUrl });
@@ -77,11 +70,6 @@ export async function initDb(): Promise<void> {
   }
 }
 
-/**
- * Runs multiple SQL statements inside a single atomic PostgreSQL transaction.
- * Either ALL queries succeed (COMMIT) or ALL changes undo on any error (ROLLBACK).
- * Always releases the dedicated pool client in `finally` so connections never leak.
- */
 export async function withTransaction<T>(
   fn: (client: PoolClient) => Promise<T>,
 ): Promise<T> {
@@ -93,7 +81,7 @@ export async function withTransaction<T>(
     await client.query("COMMIT");
     return result;
   } catch (err) {
-    // Ignore rollback errors if the connection dropped before rollback completed
+
     await client.query("ROLLBACK").catch(() => undefined);
     throw err;
   } finally {

@@ -17,11 +17,9 @@ import {
 
 const eventRouter = Router();
 
-// Public event discovery routes
 eventRouter.get("/", validate({ query: getAllEventsQuerySchema }), getAllEvents);
 eventRouter.get("/:id", validate({ params: eventIdParamsSchema }), getEventById);
 
-// Protected organizer-only management routes
 eventRouter.post(
   "/",
   authenticate,

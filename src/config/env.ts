@@ -2,8 +2,6 @@ import dotenv from "dotenv";
 import path from "path";
 import type { SignOptions } from "jsonwebtoken";
 
-// Load variables from the root .env file once when the module is imported.
-// Native ES Modules do not have __dirname; Node 20.11+ provides import.meta.dirname instead.
 dotenv.config({
   path: path.resolve(import.meta.dirname, "../../.env"),
   quiet: true,
@@ -38,7 +36,7 @@ function parseSaltRounds(rawRounds: string | undefined): number {
     return 10;
   }
   const parsed = Number(rawRounds);
-  // Assignment requires bcrypt salt rounds between 8 and 12 (balance security vs CPU speed).
+
   if (!Number.isInteger(parsed) || parsed < 8 || parsed > 12) {
     throw new Error("BCRYPT_SALT_ROUNDS must be an integer between 8 and 12");
   }
@@ -52,7 +50,7 @@ function parseJwtExpiresIn(rawValue: string | undefined): JwtExpiresIn {
   if (!trimmed) {
     return "7d";
   }
-  // Numeric strings (e.g. "3600") represent seconds in jsonwebtoken; strings like "7d" use ms syntax.
+
   if (/^\d+$/.test(trimmed)) {
     return Number(trimmed);
   }
@@ -69,7 +67,6 @@ export interface AppConfig {
   readonly corsOrigin: string | undefined;
 }
 
-// Object.freeze prevents accidental runtime edits to config values anywhere in the app.
 export const config: AppConfig = Object.freeze({
   port: parsePort(process.env.PORT),
   databaseUrl: requireEnv("DATABASE_URL"),

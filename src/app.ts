@@ -11,18 +11,14 @@ import { AppError } from "./utils/appError.js";
 
 const app = express();
 
-// 1. Global application middleware
-// Restrict CORS origins if CORS_ORIGIN is configured; otherwise allow all origins for API testing.
 const corsOptions = config.corsOrigin
   ? { origin: config.corsOrigin.split(",").map((origin) => origin.trim()) }
   : undefined;
 app.use(cors(corsOptions));
 
-// Limit request body size to 100kb to guard against oversized JSON payload attacks.
 app.use(express.json({ limit: "100kb" }));
 app.use(requestLogger);
 
-// 2. Root health-check endpoint verifying live pooled Neon Postgres connectivity
 app.get("/", async (_req: Request, res: Response) => {
   try {
     const [timeResult, tablesResult] = await Promise.all([
@@ -57,17 +53,14 @@ app.get("/", async (_req: Request, res: Response) => {
   }
 });
 
-// 3. Versioned API routes
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/events", eventRouter);
 app.use("/api/v1/bookings", bookingRouter);
 
-// 4. Custom 404 catch-all handler (Express 5 removes bare "*" wildcard paths)
 app.use((req, _res, next) => {
   next(new AppError(`Route not found: ${req.method} ${req.originalUrl}`, 404));
 });
 
-// 5. Centralized error-handling middleware (MUST be mounted last)
 app.use(errorHandler);
 
 export default app;

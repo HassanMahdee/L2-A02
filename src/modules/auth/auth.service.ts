@@ -12,7 +12,7 @@ import { AppError } from "../../utils/appError.js";
 import type { LoginInput, SignupInput } from "./auth.validation.js";
 
 export async function signup(input: SignupInput): Promise<SafeUser> {
-  // Check duplicate email early to return a clean 409 Conflict (UNIQUE constraint also guards races).
+
   const existing = await pool.query<{ id: number }>(
     "SELECT id FROM users WHERE email = $1",
     [input.email],
@@ -27,7 +27,6 @@ export async function signup(input: SignupInput): Promise<SafeUser> {
     config.bcryptSaltRounds,
   );
 
-  // Never use SELECT * / RETURNING * on users so the password hash is never exposed by accident.
   const result = await pool.query<SafeUser>(
     `INSERT INTO users (name, email, password, role)
      VALUES ($1, $2, $3, $4)
@@ -52,8 +51,7 @@ export async function login(input: LoginInput): Promise<AuthResult> {
   );
 
   const user = result.rows[0];
-  // Security: return the exact same 401 message whether the email doesn't exist or the password
-  // is wrong, so attackers cannot guess which emails are registered.
+
   if (!user) {
     throw new AppError("Invalid email or password", 401);
   }
@@ -63,7 +61,6 @@ export async function login(input: LoginInput): Promise<AuthResult> {
     throw new AppError("Invalid email or password", 401);
   }
 
-  // Per spec, JWT payload carries strictly { id, role } (Option 1: single stateless JWT).
   const token = jwt.sign({ id: user.id, role: user.role }, config.jwtSecret, {
     expiresIn: config.jwtExpiresIn,
   });

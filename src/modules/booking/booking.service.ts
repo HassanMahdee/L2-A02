@@ -18,8 +18,7 @@ export async function bookTickets(
   input: BookTicketsInput,
 ): Promise<BookingRow> {
   return withTransaction(async (client) => {
-    // FOR UPDATE locks this event row until COMMIT/ROLLBACK so two concurrent buyers
-    // cannot read the same available_seats count and oversell the event.
+
     const eventResult = await client.query<LockedEventRow>(
       `SELECT id, organizer_id, date, available_seats, price
        FROM events
@@ -51,7 +50,6 @@ export async function bookTickets(
       throw new AppError("Insufficient available seats for this event", 400);
     }
 
-    // Calculate in integer cents to prevent floating-point drift (e.g. 19.99 * 3).
     const unitPriceCents = Math.round(Number(event.price) * 100);
     const totalPrice = ((unitPriceCents * input.tickets_booked) / 100).toFixed(
       2,
@@ -84,7 +82,7 @@ export async function bookTickets(
 export async function getUserBookings(
   userId: number,
 ): Promise<BookingWithEvent[]> {
-  // Single JOIN query returns user bookings (newest first) with nested event summary.
+
   const result = await pool.query<UserBookingJoinedRow>(
     `SELECT
        b.id,
@@ -123,7 +121,7 @@ export async function cancelBooking(
   userId: number,
 ): Promise<BookingRow> {
   return withTransaction(async (client) => {
-    // Lock the booking row so two simultaneous cancel requests cannot restore seats twice.
+
     const existingResult = await client.query<LockedBookingRow>(
       `SELECT
          b.id,

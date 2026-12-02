@@ -1,15 +1,5 @@
 import { z } from "zod";
 
-/**
- * Beginner's Zod Guide (Event Validation)
- * ---------------------------------------
- * Notice how Zod prevents common edge-case bugs:
- * - Path `:id`: regex `/^[1-9]\d*$/` rejects `"12abc"`, `"0"`, `"-5"`, and `"1.5"`.
- * - Free events: `.nonnegative()` allows `price: 0`, whereas `if (!price)` would wrongly reject 0!
- * - Partial updates: `.partial().refine(...)` guarantees at least one valid field is sent on PATCH,
- *   while automatically stripping unknown fields like `organizer_id` or `available_seats`.
- */
-
 export const eventIdParamsSchema = z.object({
   id: z.string().regex(/^[1-9]\d*$/, "Event ID must be a positive integer"),
 });
@@ -55,8 +45,6 @@ export const createEventBodySchema = z.object({
     .max(99_999_999.99, "price cannot exceed 99999999.99"),
 });
 
-// `.partial()` makes every field from `createEventBodySchema` optional for PATCH updates,
-// and `.refine(...)` ensures the client sends at least one recognized updatable field.
 export const updateEventBodySchema = createEventBodySchema
   .partial()
   .refine(
