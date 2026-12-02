@@ -47,11 +47,24 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
 
-  // 3. Malformed JSON syntax in request body (thrown by express.json())
+  // 3. Malformed JSON syntax or oversized payload (thrown by express.json())
   if (err instanceof SyntaxError && "body" in err) {
     res.status(400).json({
       success: false,
       message: "Invalid JSON payload",
+    });
+    return;
+  }
+
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    "type" in err &&
+    (err as { type?: string }).type === "entity.too.large"
+  ) {
+    res.status(413).json({
+      success: false,
+      message: "Request payload too large",
     });
     return;
   }
@@ -83,6 +96,7 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 
     if (
       err.code === "22P02" || // invalid text syntax (e.g. invalid integer)
+      err.code === "22003" || // numeric value out of range (overflow on INT4 / NUMERIC(10, 2))
       err.code === "23502" || // NOT NULL violation
       err.code === "23503" || // foreign key violation
       err.code === "23514" // CHECK constraint violation

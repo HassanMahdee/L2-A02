@@ -46,11 +46,13 @@ export const createEventBodySchema = z.object({
   total_seats: z
     .number({ message: "total_seats must be a number" })
     .int("total_seats must be an integer")
-    .positive("total_seats must be greater than 0"),
+    .positive("total_seats must be greater than 0")
+    .max(2_147_483_647, "total_seats exceeds maximum supported capacity"),
   price: z
     .number({ message: "price must be a number" })
     .finite("price must be a valid number")
-    .nonnegative("price must be 0 or greater"),
+    .nonnegative("price must be 0 or greater")
+    .max(99_999_999.99, "price cannot exceed 99999999.99"),
 });
 
 // `.partial()` makes every field from `createEventBodySchema` optional for PATCH updates,

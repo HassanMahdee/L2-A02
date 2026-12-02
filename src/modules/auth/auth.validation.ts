@@ -10,16 +10,17 @@ import { z } from "zod";
  * and 4) generates exact TypeScript types using `z.infer<typeof ...>`.
  */
 
+// Shared email rule: ensure string -> trim spaces -> lowercase -> validate email format.
+const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email("Valid email address is required"));
+
 export const signupBodySchema = z.object({
   // .trim() removes extra spaces ("  Sarah  " -> "Sarah"); .min(1) rejects empty/blank names.
   name: z.string().trim().min(1, "Name is required"),
-
-  // Pipe order matters: first ensure string -> trim spaces -> lowercase -> validate email format.
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .pipe(z.email("Valid email address is required")),
+  email: emailSchema,
 
   // Require at least 6 characters so weak 1-char passwords are rejected while test fixtures still work.
   password: z
@@ -36,11 +37,7 @@ export const signupBodySchema = z.object({
 });
 
 export const loginBodySchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .pipe(z.email("Valid email address is required")),
+  email: emailSchema,
   password: z.string().min(1, "Password is required"),
 });
 
