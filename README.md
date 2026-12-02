@@ -6,8 +6,8 @@ A scalable, modular REST API backend for managing community events, ticket reser
 
 ## Submission Links
 
-- **Live Deployment:** `https://your-deployed-app.onrender.com` *(replace with your live Render/Railway/Vercel URL)*
-- **Technical Interview Video:** `https://drive.google.com/your-video-link` *(replace with your public Google Drive or Unlisted YouTube link)*
+- **Live Deployment:** [https://l2-a02.onrender.com](https://l2-a02.onrender.com/)
+- **Technical Interview Video:** [https://drive.google.com/file/d/166Bbuj_ur47CcAc32z2nDJyUimm7FezQ/view?usp=drivesdk](https://drive.google.com/file/d/166Bbuj_ur47CcAc32z2nDJyUimm7FezQ/view?usp=drivesdk)
 
 ---
 
